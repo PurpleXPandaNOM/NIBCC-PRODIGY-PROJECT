@@ -11,7 +11,7 @@ from policy import MODES, allowed, expected_response, expiry, has_injection, pac
 from social import duel, duel_state
 
 DB = os.getenv("ROOTED_DB", "rooted.db")
-PORT = int(os.getenv("ROOTED_PORT", "8123"))
+PORT = int(os.getenv("ROOTED_PORT", os.getenv("PORT", "8123")))
 
 
 def connect():

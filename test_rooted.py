@@ -7,6 +7,7 @@ from app import act, setup, state
 from gemini import GeminiError
 from learning import local, movement, phase, schedule, stamp
 from policy import allowed, ceiling, check, dynamic_dial, expiry, intent, packet, tutor
+from server import allowed_request_origin
 
 
 class Demo(unittest.TestCase):
@@ -28,6 +29,31 @@ class Demo(unittest.TestCase):
     def practice(self, answer, c=4, form="Short answer", sid="a"):
         self.call("start", c)
         return self.call("attempt", c, sid=sid, answer=answer, form=form, confidence=3)
+
+    def test_allowed_request_origin_requires_exact_origin_and_host(self):
+        origins = ("https://rooted-demo.onrender.com",)
+
+        self.assertTrue(
+            allowed_request_origin(
+                "rooted-demo.onrender.com",
+                "https://rooted-demo.onrender.com",
+                origins,
+            )
+        )
+        self.assertFalse(
+            allowed_request_origin(
+                "attacker.example",
+                "https://rooted-demo.onrender.com",
+                origins,
+            )
+        )
+        self.assertFalse(
+            allowed_request_origin(
+                "rooted-demo.onrender.com",
+                "http://rooted-demo.onrender.com",
+                origins,
+            )
+        )
 
     def test_roles(self):
         for action in ["settings", "verify", "approve", "reply", "material", "course"]:

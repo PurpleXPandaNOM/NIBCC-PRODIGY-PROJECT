@@ -1,68 +1,76 @@
-# Rooted
+﻿# Rooted
 
-Grow what you know.
+Rooted is a teaching companion that connects course readings, guided questions, practice and revision. A teacher can publish a lesson, a student can ask about a specific passage, and both can see how a practice attempt changes the next review date. The student’s 3D forest shows subjects as trees, modules as branches and topics as leaves.
 
-Rooted runs a local learning garden with a Python HTTP server, SQLite, and a Canvas interface. Use synthetic data only. Everyone who can access the demo can switch to any demo identity, including the teacher.
+**Demo scope.** Use fictional course content and student data. The profile switcher gives anyone using the demo access to its sample student and teacher accounts.
 
-## Start
+## Run locally
 
-Use Python 3.11 or later and run these commands from the project directory.
+From the project directory, use Python 3.11 or later. The local tutor works without an API key.
 
-```powershell
+```sh
 python -m pip install -r requirements.txt
 python server.py
 ```
 
-On this Windows computer, double-click **Start Rooted.cmd**. Open [the garden](http://127.0.0.1:8123) and keep the terminal running. Stop with Ctrl+C. The server binds to loopback. It reads ROOTED_PORT and ROOTED_DB from the process environment. See .env.example for defaults. Choose a new database path to start a fresh garden. Existing databases have no automatic migrations.
+Open [Rooted on localhost](http://127.0.0.1:8123). Keep the terminal open while presenting and press Ctrl+C to stop. On Windows, the [launcher](Start%20Rooted.cmd) also starts the server. The first visit opens Aanya’s garden. Use the profile at the bottom of the sidebar to switch users. On a phone, open the menu first.
 
-Open Settings and enable Dark mode to switch the interface theme. The preference is saved in this browser.
+## Three-minute course-material demo
 
-## Gemini and the 3D forest
+| Step | What to do | What to show |
+| --- | --- | --- |
+| 1. Publish a subject | Switch to **Mira Shah**. Open **Courses → Add subject → Fill demo example → Create subject**. | The Earth science subject now has a Rain shadows topic, Cedar Ridge field notes and a practice question. |
+| 2. Add a reading | With Rain shadows selected, choose **Add course material**. Title it **Weather station log** and paste “Our hygrometer measured lower humidity behind Cedar Ridge.” Save it. | Teachers can add their own text or upload a plain-text file for a specific topic. |
+| 3. Ask about the reading | Switch to **Aanya Patel**. In **AI Tutor**, select **Earth science · Rain shadows**. Ask “What did our hygrometer measure?” | Compare the reply’s reading title and paragraph number with the expandable **Weather station log**. The first turn asks the learner what they have tried. |
+| 4. Show adaptive review | Choose **Open practice**. Answer “windward”, rate confidence and check the response. Retry with “leeward”. | Compare the next review dates shown after each attempt, then open the calendar to see the saved revision session. |
 
-For an adult developer demo, set GEMINI_API_KEY in the server environment or a local .env file. GEMINI_MODEL selects the model. The default is gemini-3.5-flash-lite. Enable Use Gemini in AI Tutor for each signed-in session. Only use fictional content. The provider receives the lesson topic and principle, the permitted hint level and the practice question you type. It can also receive the last two generated tutor replies for that topic within 30 minutes. Graded-open guidance uses the intent category. Local policy handles restricted actions, data permissions and human handoffs. Generated replies are labeled Gemini. See [Google’s API terms](https://ai.google.dev/gemini-api/terms) before deployment.
+For a student-led demonstration, choose **My Garden → Add subject**. This creates an independent study subject for that learner with a reading and a first practice question.
 
-In My Garden, choose a subject, then a module and a topic. Drag to orbit, use arrows with the canvas focused to move, scroll or press + and - to zoom. Use the path across the top to return. Three.js is bundled locally under the MIT license. Browsers without WebGL 2 use the original pixel garden.
+## Explore the learning workflow
 
-## Walkthrough
+- **Knowledge forest.** Select a subject, branch and topic in the same view. Drag to orbit, focus the canvas and use the arrow keys to move, or scroll to zoom. A topic shows its evidence and next review. Settings includes theme and reduced-motion preferences. Browsers without WebGL 2 use the pixel garden.
+- **Practice and progress.** The planner starts with review targets on days 0, 1, 3, 7 and 14, with longer intervals for later recall. Incorrect answers bring reinforcement forward. Explain-back checks for rubric terms and sends eligible explanations to the teacher for mastery review.
+- **Academic integrity.** Try asking for the final answer on **Kinetic energy**, a graded-open topic. Then try **Slope**, an exam topic where help is limited to wording. Teachers configure the assessment mode and hint ceiling in **Courses**.
+- **Consent and teacher review.** Select **Newton’s Laws → My feedback** to see an assignment-scoped permission request. Students can revoke access in **Privacy center**. Ask to speak to a teacher to create a shared request in **Teacher Connect**, then switch to Mira to respond. Requests stay in the demo inbox.
+- **Calendar and peer practice.** Add events, block study time or import a headerless CSV with the columns `title,start,minutes,kind,topic_id`. For a private timed challenge, open a second browser profile as Leo and join the same practice topic from both accounts.
 
-### Three-minute course-material demo
+## Optional Gemini tutoring
 
-1. As Mira, open **Courses → Add subject → Fill demo example**. Review the Cedar Ridge field notes and the retrieval question, then choose **Create subject**. This publishes Earth science to the enrolled class. A student can also use **My Garden → Add subject** to create an independent study subject.
-2. With Rain shadows selected, choose **Add course material**. Name it “Weather station log” and paste “Our hygrometer measured lower humidity behind Cedar Ridge.” Save it. A plain-text file works here too.
-3. Switch to Aanya. Open **AI Tutor**, choose **Earth science · Rain shadows**, and expand **Weather station log** under **Course material**. For live generated tutoring, enable **Use Gemini** with fictional notes.
-4. Ask “What did our hygrometer measure?” Show the paragraph reference beside the reply and compare it with the reading. The first turn asks for an attempt. Try “I think humidity drops as air descends. Why?” Practice tutoring selects a paragraph from this topic by matching question words, with the newest reading as the tie-breaker. The local tutor uses prompts and reading pointers. Gemini receives the selected excerpt for opted-in practice chat.
-5. Choose **Open practice**. Try “windward”, record confidence and inspect the next review date. Retry with “leeward” and open the calendar to show the updated plan.
+For the adult synthetic-data demo, copy [.env.example](.env.example) to a local file named `.env` and enter your own `GEMINI_API_KEY`. Set `GEMINI_MODEL` to select a model. Process environment variables take precedence. Keep the key server-side. Enable **Use Gemini** in **AI Tutor** for the signed-in session.
 
-1. The first visit opens Aanya’s synthetic account. Use the bottom profile button to switch accounts or sign out. On phones open the menu first.
-2. In Explore tree, open Physics and Friction. In Practice, enter 40 and choose confidence. Check the new revision date, retry with 12, then compare the plan and tree. Repeated successes earn at most one growth credit per topic per 24 hours.
-3. Try Explain-back with a sentence connecting coefficient and normal force. The demo checks for rubric terms. A teacher reviews the submitted explanation. In Progress you can authorize publication of a standardized summary. Raw explanations never appear to classmates.
-4. In AI Tutor, ask for the answer to Kinetic energy. Switch to Slope for exam restrictions. For consent, choose Newton’s Laws and My feedback. Use Privacy center to revoke sharing, inspect changes, contest an estimate or clear chat.
-5. Ask to talk to a teacher. Check Teacher Connect and add a note. Switch to Mira for requests, evidence review, course creation and mode settings. Use the teacher Calendar for shared events. All demo students join newly created courses.
-6. For an optional peer challenge, open a second browser profile as Leo. Both students join the same practice topic and submit within 60 seconds. Challenges expire and do not change the tree.
-7. Calendar imports simple headerless CSV with five fields per line. For example, `Read chapter,2027-01-12T17:00,30,Study,3`. Use local wall time and a numeric topic ID. Quoted commas are unsupported. A conflict stops import and keeps previously imported rows.
+In practice mode, Rooted matches words from the question against paragraphs attached to the selected topic. The local tutor uses authored prompts and reading pointers. With Gemini enabled, the server can send the fictional question, lesson context, permitted hint level, selected excerpt and recent generated tutor replies for that topic. The server applies course and assessment rules before returning the reply. A paragraph reference identifies the selected material for the presenter to inspect. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
-## Implementation checklist
+## Configuration and hosting
 
-- [x] Local sessions, enrollment checks, per-user evidence, shared courses and teacher actions in server.py and app.py.
-- [x] Original pixel landscape, automatic or manual light, reduced motion and per-subject views in public/.
-- [x] Calendar, 0/1/3/7/14/21/30-day review targets, shorter reinforcement and availability checks in learning.py. Conflicts move targets to free time. Timezone changes retain calendar wall times.
-- [x] Teacher tags, dial ceilings, local tutor, consent, reference check, audit and escalation packets in policy.py. Graded-closed permits L0 and exams allow wording only. Guide or Partner is required for explicit practice solutions after an attempt.
-- [x] Student-approved lighter weeks and teacher-approved pauses. Changes apply to existing generated review blocks. New practice replans that concept.
-- [x] Small demo cohort uses manual flags. No automated class-wide inference.
-- [ ] Production identity, secure hosting, institutional integrations, verified live responders, external notifications and scheduled digest delivery.
-- [ ] Production provider validation, semantic intent and answer checking, generative exercises, full transcript retrieval and automated disengagement detection.
-- [ ] Separate assessment records per task within a topic, full calendar interchange, production retention controls and formal policy validation.
+| Setting | Purpose |
+| --- | --- |
+| `ROOTED_PORT` | Local HTTP port, default `8123`. |
+| `ROOTED_DB` | SQLite file, default `rooted.db`. Choose a fresh filename for a new demonstration. |
+| `ROOTED_ALLOWED_ORIGINS` | Comma-separated HTTP or HTTPS origins allowed to make API requests. Include the exact custom-domain origin when hosting. |
+| `GEMINI_MODEL` | Optional model override. See [.env.example](.env.example) for the configured default. |
 
-## Limits and privacy
+Set server and database options in the process environment. The local `.env` reader handles Gemini settings.
 
-The local tutor uses keyword routing and authored responses. LocalTutor.draft is the provider boundary. GeminiTutor handles opted-in generated tutoring. External institutional services are simulated. Topic readings appear as escaped text. Opted-in Gemini practice can receive one matching excerpt as untrusted reference material. Explanations use a simple term check. Practice modes reuse each topic’s authored problem. A full solution gives the applicable principle and result. The timed practice clock is self-paced. The 3D forest reflects current course records. Growth uses independent successes and verification as proxies for learning.
+**Render.** Create a Python Web Service from the repository root. Use `pip install -r requirements.txt` as the build command and `python server.py` as the start command. On Render, Rooted uses the platform port and external URL and enables secure session cookies. For durable demo data, attach a persistent disk at `/var/data` and set `ROOTED_DB=/var/data/rooted.db`. Configure any Gemini key through the service environment.
 
-The inbox is simulated and refreshes on navigation. Alerts never reach a real responder. Support information is scoped to India. This software cannot detect every concerning message. Do not use it for real assessments, emergency routing or personal data. The reference checker is a literal normalized comparison, and fixed policy replies are scripted. The local server is for demonstration only.
+## Code and verification
 
-Sessions expire after eight hours. Optional grants start off. Feedback access ends no later than seven days after the associated deadline. Chats expire after 30 days. Memory and chats are cleared on access after the 90-day demo term. Other demo records remain in SQLite. Use a new ROOTED_DB after the term.
+| Files | Responsibility |
+| --- | --- |
+| [server.py](server.py), [app.py](app.py), [schema.sql](schema.sql) | HTTP requests, sessions, enrollment, course actions and SQLite storage |
+| [policy.py](policy.py), [gemini.py](gemini.py) | Tutor decisions, consent, escalation and optional model requests |
+| [learning.py](learning.py), [social.py](social.py) | Review scheduling, learning evidence and peer challenges |
+| [public/](public/) | Browser interface, Three.js forest and Canvas fallback |
 
-## Verify and package
+```sh
+python -m unittest -v
+python build.py
+```
 
-- Run `python -m unittest -v` for the backend checks.
-- For smoke.py install Playwright with `python -m pip install playwright`. The test uses installed Chrome on Windows or a Playwright Chromium installation. It runs a temporary database on port 8137 and writes desktop.png and mobile.png.
-- Run `python build.py` to create and check dist/Rooted.zip. This source distribution excludes local databases and tools. It requires Python on the destination computer.
+The build creates and checks `dist/Rooted.zip`, a source distribution that excludes local databases and API keys. For the browser walkthrough, install Playwright with `python -m pip install playwright` and run `python smoke.py`. The test uses a disposable database on port 8137. It uses installed Chrome on Windows or Chromium installed with `python -m playwright install chromium`.
+
+## Data and demo limits
+
+Sessions expire after eight hours. Assignment feedback permission can be revoked and expires at most seven days after the deadline. The server cleans up chats older than 30 days during API access. Other demo records persist in the selected SQLite file.
+
+Practice questions are course-authored. Teachers make formal mastery decisions. Production identity, institutional gradebook synchronization, external notifications and emergency response services are outside the current demo.

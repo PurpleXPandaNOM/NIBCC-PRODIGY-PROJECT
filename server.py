@@ -1,6 +1,7 @@
 import hashlib
 import json
 import mimetypes
+import os
 import secrets
 import sqlite3
 import time
@@ -8,10 +9,52 @@ from contextlib import closing
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from app import PORT, act, connect, require, setup, state
 from gemini import GeminiTutor
+
+HOST = os.getenv(
+    "ROOTED_HOST", "0.0.0.0" if os.getenv("RENDER") == "true" else "127.0.0.1"
+)
+
+
+def configured_origins():
+    configured = os.getenv("ROOTED_ALLOWED_ORIGINS")
+    if configured:
+        origins = tuple(
+            origin.strip() for origin in configured.split(",") if origin.strip()
+        )
+    elif os.getenv("RENDER_EXTERNAL_URL"):
+        origins = (os.environ["RENDER_EXTERNAL_URL"],)
+    else:
+        origins = (f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}")
+
+    for origin in origins:
+        parsed = urlsplit(origin)
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.netloc
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("Allowed origins must be HTTP(S) origins without paths")
+    return origins
+
+
+ALLOWED_ORIGINS = configured_origins()
+COOKIE_SECURE = os.getenv(
+    "ROOTED_COOKIE_SECURE", "true" if os.getenv("RENDER") == "true" else "false"
+).lower() in ("1", "true", "yes")
+
+
+def allowed_request_origin(host, origin, allowed_origins):
+    return any(
+        origin == allowed and host == urlsplit(allowed).netloc
+        for allowed in allowed_origins
+    )
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -24,8 +67,10 @@ class Handler(BaseHTTPRequestHandler):
             "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
         )
         if cookie:
+            secure = "; Secure" if COOKIE_SECURE else ""
             self.send_header(
-                "Set-Cookie", "sid=" + cookie + "; Path=/; HttpOnly; SameSite=Strict"
+                "Set-Cookie",
+                "sid=" + cookie + "; Path=/; HttpOnly; SameSite=Strict" + secure,
             )
         self.end_headers()
         self.wfile.write(body)
@@ -45,10 +90,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             host = self.headers.get("Host")
+            origin = self.headers.get("Origin")
             require(
                 self.path == "/api"
-                and host in (f"localhost:{PORT}", f"127.0.0.1:{PORT}")
-                and self.headers.get("Origin") == "http://" + str(host)
+                and allowed_request_origin(host, origin, ALLOWED_ORIGINS)
                 and self.headers.get("Content-Type") == "application/json"
             )
             n = int(self.headers["Content-Length"])
@@ -117,5 +162,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Rooted demo http://127.0.0.1:{PORT}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    print(f"Rooted demo listening on {HOST}:{PORT}", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
