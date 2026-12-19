@@ -14,6 +14,6 @@ create table attempts(owner,concept,ts,session,correct,confidence,hint,elapsed,f
 create table chats(owner,concept,ts,message,reply);
 create table audit(owner,concept,ts,reason);
 create table grants(owner,concept,purpose,expires,primary key(owner,concept,purpose));
-create table packets(id integer primary key,owner,concept,ts,priority,reason,hints,next,note default '',reply default '',constraint_level default -1);
+create table packets(id integer primary key,owner,concept,ts,priority,reason,hints,next,note default '',reply default '',constraint_level default -1,useful default null,replied_ts default null);
 create table plans(id integer primary key,owner,concept,kind,status,ts);
 create table work(owner,concept,submission,feedback,primary key(owner,concept));

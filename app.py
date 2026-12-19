@@ -7,7 +7,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from learning import lessons, local, movement, schedule, stamp
-from policy import MODES, allowed, expiry, packet, tutor
+from policy import MODES, allowed, expected_response, expiry, has_injection, packet, tutor
 from social import duel, duel_state
 
 DB = os.getenv("ROOTED_DB", "rooted.db")
@@ -42,8 +42,16 @@ def topic(db, course, values):
     return c
 
 
+def ensure_packet_columns(db):
+    cols = {row[1] for row in db.execute("pragma table_info(packets)")}
+    for name in ("useful", "replied_ts"):
+        if name not in cols:
+            db.execute(f"alter table packets add column {name} default null")
+
+
 def setup(db, zone):
     if db.execute("select 1 from sqlite_master where name='users'").fetchone():
+        ensure_packet_columns(db)
         return
     db.executescript(Path("schema.sql").read_text())
     now = local(zone)
@@ -137,6 +145,7 @@ def state(db, user):
 
     packets = visible("packets")
     for p in packets:
+        p["eta"] = expected_response(p["priority"])
         if allowed(db, p["owner"], p["concept"], "history"):
             p["history"] = rows(
                 db,
@@ -174,6 +183,31 @@ def state(db, user):
         if x["concept"] in cs
     ]
     if teacher:
+        open_normal = [p for p in packets if not p["reply"] and p["priority"] == 1]
+        grouped = {}
+        for p in open_normal:
+            item = grouped.setdefault(
+                p["concept"], {"concept": p["concept"], "owners": set(), "reasons": set(), "count": 0}
+            )
+            item["owners"].add(p["owner"])
+            item["reasons"].add(p["reason"])
+            item["count"] += 1
+        digest = [
+            {
+                "concept": g["concept"],
+                "students": len(g["owners"]),
+                "count": g["count"],
+                "reasons": sorted(g["reasons"]),
+            }
+            for g in sorted(grouped.values(), key=lambda x: (-len(x["owners"]), -x["count"]))
+        ]
+        rated = [p for p in packets if p.get("useful") is not None]
+        reply_times = [
+            (p["replied_ts"] - p["ts"]) / 60
+            for p in packets
+            if p.get("replied_ts") is not None and p["replied_ts"] >= p["ts"]
+        ]
+        cutoff = time.time() - 86400
         result.update(
             students=rows(db, "select id,name from users where role='student'"),
             proof=[
@@ -183,6 +217,21 @@ def state(db, user):
                 )
                 if r["form"] == "Explain-back"
             ],
+            digest=digest,
+            escalation_metrics={
+                "total": len(packets),
+                "rated": len(rated),
+                "precision": round(sum(1 for p in rated if p["useful"]) * 100 / len(rated))
+                if rated
+                else None,
+                "alerts_today": sum(1 for p in packets if p["ts"] >= cutoff),
+                "urgent_open": sum(1 for p in packets if not p["reply"] and p["priority"] == 3),
+                "high_open": sum(1 for p in packets if not p["reply"] and p["priority"] == 2),
+                "normal_open": len(open_normal),
+                "avg_reply_minutes": round(sum(reply_times) / len(reply_times), 1)
+                if reply_times
+                else None,
+            },
         )
     else:
         result.update(
@@ -349,8 +398,16 @@ def act(db, user, d, sid, provider=None):
         elif a == "reply":
             require(d["limit"] in [-1, 0, 1, 2, 3])
             db.execute(
-                "update packets set reply=?,constraint_level=? where id=? and concept=?",
-                (d["reply"], d["limit"], d["id"], c),
+                "update packets set reply=?,constraint_level=?,replied_ts=coalesce(replied_ts,?) where id=? and concept=?",
+                (d["reply"], d["limit"], now, d["id"], c),
+            )
+        elif a == "rate":
+            require(isinstance(d.get("useful"), bool))
+            require(
+                db.execute(
+                    "update packets set useful=? where id=? and concept=?",
+                    (int(d["useful"]), d["id"], c),
+                ).rowcount
             )
         elif a == "approve":
             plan = db.execute(
@@ -495,11 +552,15 @@ def act(db, user, d, sid, provider=None):
                 )
             )
             explain = d["form"] == "Explain-back"
+            injected = has_injection(d["answer"])
             correct = (
-                all(word.strip().casefold() in answer for word in t["terms"].split(","))
-                and len(answer) > 25
-                if explain
-                else answer == t["answer"].casefold()
+                not injected
+                and (
+                    all(word.strip().casefold() in answer for word in t["terms"].split(","))
+                    and len(answer) > 25
+                    if explain
+                    else answer == t["answer"].casefold()
+                )
             )
             hint = e["hint"]
             db.execute(
@@ -513,10 +574,27 @@ def act(db, user, d, sid, provider=None):
                     hint,
                     int(now - e["started"]),
                     d["form"],
-                    "" if correct else t["tip"],
+                    "Prompt injection detected"
+                    if injected
+                    else ""
+                    if correct
+                    else t["tip"],
                     answer[:600] if explain else "",
                 ),
             )
+            if injected:
+                db.execute(
+                    "insert into audit values(?,?,?,?)",
+                    (*key, now, "Flagged prompt injection in submission"),
+                )
+                packet(
+                    db,
+                    u,
+                    c,
+                    "Prompt injection in submission",
+                    1,
+                    "Review submission as untrusted data",
+                )
             prior = db.execute(
                 "select max(ts) from attempts where owner=? and concept=? and ts<? and correct=1 and hint=0",
                 (*key, now),
@@ -572,7 +650,10 @@ def act(db, user, d, sid, provider=None):
                     *key,
                     prior or 0,
                 )
-                if len(streak) >= 3:
+                misconception_repeat = sum(
+                    1 for x in streak if not x["correct"] and x["misconception"] == t["tip"]
+                )
+                if len(streak) >= 3 or misconception_repeat >= 3:
                     result["feedback"] += (
                         " Try the prerequisite first, then draw a diagram."
                     )
@@ -594,16 +675,24 @@ def act(db, user, d, sid, provider=None):
                 "select max(hint) h,min(elapsed) delay from attempts where owner=? and concept=? group by session order by min(ts)",
                 *key,
             )
-            for size in (5, 7):
-                window = seq[-size:][:5]
-                if len(seq) >= size and all(
-                    window[-1][k] > window[0][k]
-                    and all(x[k] <= y[k] for x, y in pairwise(window))
+
+            def rising(win):
+                return all(
+                    win[-1][k] > win[0][k]
+                    and all(x[k] <= y[k] for x, y in pairwise(win))
                     for k in ("h", "delay")
-                ):
-                    result["feedback"] += " Try a first step before asking for help."
-                    if size == 7:
-                        packet(db, u, c, "Increasing reliance on hints")
+                )
+
+            nudged = False
+            if len(seq) >= 5 and rising(seq[-5:]):
+                result["feedback"] += " Try a first step before asking for help."
+                nudged = True
+            if len(seq) >= 7:
+                prev5, follow2 = seq[-7:-2], seq[-2:]
+                if rising(prev5) and max(s["h"] for s in follow2) >= prev5[0]["h"]:
+                    if not nudged:
+                        result["feedback"] += " Try a first step before asking for help."
+                    packet(db, u, c, "Increasing reliance on hints")
         db.execute(
             "insert into events(owner,concept,start,kind,title,minutes) values(?,?,?,'Activity',?,1)",
             (*key, stamp(local(user["zone"])), reason),
