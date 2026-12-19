@@ -117,3 +117,27 @@ aside{display:none}aside.open{display:flex;width:235px;box-shadow:0 0 0 100vw #1
 @media(max-width:740px){
 .columns{grid-template-columns:1fr}.date,header>svg{display:none}main{padding:0 14px 36px}header{height:82px;gap:5px}h1{font-size:clamp(20px,5.5vw,29px)}.hero{height:310px;border-radius:17px}.hero canvas{height:100%;object-fit:cover}.hero{background:#426431}.treeinfo{left:16px;bottom:14px;font-size:11px}.treeinfo h2{font-size:22px;margin:3px 0}.treeinfo progress{width:64px}.explore{right:12px;bottom:17px;font-size:12px;padding:10px;gap:4px}.explore svg:first-child{display:none}.weather{left:14px;top:14px}.expand{top:14px;right:14px}.columns,#screen>section+section{margin-top:16px}section,dialog{padding:16px}.row b{font-size:14px}.time,.link,small{font-size:12px}.tile{width:39px;height:39px}.row{gap:7px}.grid{grid-template-columns:1fr 1fr}.row .pill{font-size:11px}.round{width:34px;height:34px}
 }
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ --ink:#e3ebe3;--green:#4c8058;--muted:#a8b7aa;--line:#3a493d;--cream:#141b16;--paper:#1d2821
+}
+:root[data-theme="dark"] button:hover{background:#2c3b2f}
+:root[data-theme="dark"] aside{background:#1a251d;border-color:#354237}
+:root[data-theme="dark"] .logo{color:#d0e2c4}
+:root[data-theme="dark"] aside button{color:#c3d1c5}
+:root[data-theme="dark"] .active:hover,:root[data-theme="dark"] .primary:hover{background:#3e7049}
+:root[data-theme="dark"] .profile{border-color:#354237}
+:root[data-theme="dark"] .date{color:#bac9bd}
+:root[data-theme="dark"] .row+.row,:root[data-theme="dark"] article{border-color:#344237}
+:root[data-theme="dark"] .link{color:#a7d39b}
+:root[data-theme="dark"] .time{color:#b4c3b7}
+:root[data-theme="dark"] input:not([type=radio],[type=checkbox]),:root[data-theme="dark"] select,:root[data-theme="dark"] textarea,:root[data-theme="dark"] .outline{background:#202d24;border-color:#48584b}
+:root[data-theme="dark"] .pill,:root[data-theme="dark"] .mini{background:#2e4031;color:#d4e5cf}
+:root[data-theme="dark"] .current{background:#28372b}
+:root[data-theme="dark"] .messages{background:#17221a}
+:root[data-theme="dark"] .reply{background:#2a3b2d}
+:root[data-theme="dark"] .avatar{background:#493d28}
+:root[data-theme="dark"] .tile.blue{background:#293d49}
+:root[data-theme="dark"] .tile.gold{background:#4b3b24}
+:root[data-theme="dark"] .tile.mint,:root[data-theme="dark"] .bigicon{background:#344532}
+:root[data-theme="dark"] input[type=checkbox],:root[data-theme="dark"] input[type=radio]{accent-color:#91c580}

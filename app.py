@@ -255,6 +255,30 @@ def act(db, user, d, sid, provider=None):
     now = time.time()
     if a == "state":
         return {}
+    if a == "subject":
+        fields = {}
+        for name in ("subject", "title", "source", "body", "question", "answer", "alternative"):
+            value = d.get(name, "")
+            require(isinstance(value, str) and 0 < len(value.strip()) <= (20000 if name == "body" else 300))
+            fields[name] = value.strip()
+        require(fields["answer"].casefold() != fields["alternative"].casefold())
+        course = db.execute(
+            "select id,teacher from courses where id=? and " +
+            ("teacher=?" if teacher else "exists(select 1 from enrollment where course=courses.id and owner=?)"),
+            (d["course"], u),
+        ).fetchone()
+        require(course)
+        cid = course["id"]
+        if not teacher:
+            cid = db.execute("insert into courses(title,teacher) values(?,?)",
+                             (fields["subject"]+" · Independent study", course["teacher"])).lastrowid
+            db.execute("insert into enrollment values(?,?)", (u, cid))
+        concept = topic(db, cid, [fields["subject"], "Foundations", fields["title"], 0,
+            fields["question"], "Consult the assigned reading.", "Compare two examples from the reading.",
+            fields["question"], fields["answer"], fields["alternative"], fields["answer"]])
+        db.execute("insert into materials(concept,title,body) values(?,?,?)",
+                   (concept, fields["source"], fields["body"]))
+        return {"selected": concept}
     if a == "course":
         require(teacher)
         cid = db.execute(
@@ -376,6 +400,7 @@ def act(db, user, d, sid, provider=None):
             if d.get("ref"):
                 db.execute("update refs set solution=? where concept=?", (d["ref"], c))
         elif a == "material":
+            require(0 < len(d["body"].strip()) <= 20000 and 0 < len(d["title"].strip()) <= 300)
             db.execute(
                 "insert into materials(concept,title,body) values(?,?,?)",
                 (c, d["title"], d["body"]),

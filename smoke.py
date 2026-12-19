@@ -80,6 +80,22 @@ with tempfile.TemporaryDirectory() as tmp:
         assert saved.value.json()["topics"][2]["mode"] == "graded-closed"
         for i in range(5):
             page.evaluate(f"go({i})")
+        page.evaluate("go(1)")
+        page.get_by_role("button", name="Add subject", exact=True).click()
+        page.get_by_text("Fill demo example").click()
+        page.get_by_role("button", name="Create subject", exact=True).click()
+        page.wait_for_selector("dialog", state="hidden")
+        page.click("text=Add course material")
+        page.fill("dialog [name=title]", "Weather station log")
+        page.fill("dialog textarea", "Our hygrometer measured lower humidity behind Cedar Ridge.")
+        page.click("text=Save material")
+        page.wait_for_selector("dialog", state="hidden")
+        page.evaluate("login(1)")
+        page.evaluate("go(1,S.topics.find(t=>t.title==='Rain shadows').id)")
+        page.click("summary:text-is('Weather station log')")
+        page.fill("input[name=message]", "What did our hygrometer measure?")
+        page.click("form button.primary")
+        page.wait_for_selector(".reply:text-matches('Weather station log')")
         if os.getenv("ROOTED_TEST_GEMINI") == "1":
             page.evaluate("login(1)")
             page.evaluate("go(1,4)")

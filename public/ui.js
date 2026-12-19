@@ -1,5 +1,6 @@
 const brand='Rooted', device=Intl.DateTimeFormat().resolvedOptions().timeZone
 const $=s=>document.querySelector(s),main=$('main'),side=$('aside'),dialog=$('dialog')
+document.documentElement.dataset.theme=localStorage.darkMode=='yes'?'dark':'light'
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const nav=['My Garden','AI Tutor','Learning Map','Calendar','Practice','Progress','Teacher Connect','Settings'],symbols=['garden','chat','map','calendar','book','chart','people','settings']
 const staff=['Overview','Courses','Review','Calendar','Requests'],staffIcons=['chart','book','garden','calendar','chat']
@@ -59,6 +60,10 @@ function points(){
 }
 const stage=()=>Math.min(7,Math.ceil(Math.sqrt(points()*2)))
 function currentSky(){return localStorage.sky||sky(localNow().getHours())}
+function setDarkMode(enabled){
+ localStorage.darkMode=enabled?'yes':'no'
+ document.documentElement.dataset.theme=enabled?'dark':'light'
+}
 function draw(){
  theme=currentSky()
  const still=localStorage.still=='yes'||matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -86,6 +91,7 @@ function garden(){
  <div class="treeinfo"><div class="kicker">STAGE ${st+1} / 8</div><h2>${esc(selectedSubject||'Knowledge')} Forest</h2>
  <div class="flex"><progress value="${st==7?1:score-low}" max="${st==7?1:high-low}"></progress>${stages[st]}</div></div>
  ${btn(icon('leaf')+'Explore tree'+icon('arrow',17),'tree()','explore')}</section>
+ <section class="between"><div><h2>Study a new subject</h2><small>Add your reading and first practice question.</small></div>${btn('Add subject','newSubject()','primary')}</section>
  <div class="columns"><section><div class="between"><h2>Today’s plan</h2>${btn('View calendar '+icon('arrow',16),'day=today();go(3)','link')}</div>
  ${events.map(eventRow).join('')||empty('No activities planned for today.')}</section>
  <div><section class="continue"><div class="between"><h2>Continue learning</h2>${icon('book',22)}</div>
@@ -140,7 +146,7 @@ function chat(){
  let t=topic(C),dial=t.dial<0?(ev(C).step?1:2):t.dial
  let messages=S.chats.filter(x=>x.concept==C)
  return `<section><div class="flex">${picker()}${pill(t.mode)}${pill(t.locked?'AI-free':['Explain','Coach','Guide','Partner'][dial])}</div><p class="muted">${S.gemini?.enabled?'<label><input id="live" type="checkbox" '+(sessionStorage.live==='yes'?'checked':'')+' onchange="sessionStorage.live=this.checked?\'yes\':\'no\'"> Use Gemini · '+esc(S.gemini.model)+' · Adult demo only. Send fictional questions and course context to Google.</label>':'Local demo tutor · scripted course guidance · synthetic data only'}</p>
- <div class="messages">${messages.map(m=>'<div class="mine">'+esc(m.message)+'</div><div class="reply">'+(S.audit.some(a=>a.ts===m.ts&&a.reason.endsWith("· Gemini"))?"<small>Gemini</small>":"")+esc(m.reply)+(m.reply.includes('Tele-MANAS')?' <a href="tel:+9114416">14416</a>':'')+'</div>').join('')||'<div class="reply">What have you tried so far?</div>'}</div>
+ ${readingList()}<div class="messages">${messages.map(m=>'<div class="mine">'+esc(m.message)+'</div><div class="reply">'+(S.audit.some(a=>a.ts===m.ts&&a.reason.endsWith("· Gemini"))?"<small>Gemini</small>":"")+esc(m.reply)+(m.reply.includes('Tele-MANAS')?' <a href="tel:+9114416">14416</a>':'')+'</div>').join('')||'<div class="reply">What have you tried so far?</div>'}</div>
  <div class="flex">${['Explain this concept','Hint','Give me the answer','My feedback','Exam prep','Talk to my teacher'].map(s=>btn(s,"send('"+s+"')",'outline')).join('')}</div>
  <form class="flex" onsubmit="event.preventDefault();send(this.message.value)"><input name="message" placeholder="Share a step or ask a question…" required maxlength="1500"><button class="primary">Send ${icon('arrow')}</button></form>
  <div class="between"><small>Source · ${esc(t.module)} / ${esc(t.title)}</small>${btn('Open practice','go(4)','link')}</div></section>`
@@ -174,7 +180,7 @@ function privacy(){
 }
 function settings(){
  return `<section><h2>Study preferences</h2><form onsubmit="event.preventDefault();save('preferences',{...values(this),hour:+this.hour.value,endhour:+this.endhour.value})">${field('Timezone','zone',S.user.zone)}${field('Start hour','hour',S.user.hour,'number','min=0 max=23 required')}${field('End hour','endhour',S.user.endhour,'number','min=1 max=24 required')}${field('Learning memory · leave blank to delete','memory',S.user.memory,'text','maxlength=500')}<button class="primary">Save preferences</button></form></section>
- <section><h2>Garden & privacy</h2>${btn(currentSky(),'lighting()','row')}<label><input type="checkbox" ${localStorage.still=='yes'?'checked':''} onchange="localStorage.still=this.checked?'yes':'no'"> Reduce motion</label>${btn('What I know about you','privacy()','row')}${btn('Switch demo account',"modal('Switch account',accounts())",'row')}</section>`
+ <section><h2>Garden & privacy</h2>${btn(currentSky(),'lighting()','row')}<label><input type="checkbox" ${localStorage.darkMode=='yes'?'checked':''} onchange="setDarkMode(this.checked)"> Dark mode</label><label><input type="checkbox" ${localStorage.still=='yes'?'checked':''} onchange="localStorage.still=this.checked?'yes':'no'"> Reduce motion</label>${btn('What I know about you','privacy()','row')}${btn('Switch demo account',"modal('Switch account',accounts())",'row')}</section>`
 }
 function duelPanel(){
  let d=S.duel
@@ -229,7 +235,7 @@ function proof(){
 }
 function courses(){
  let t=topic(C)
- return `<section><div class="flex">${picker()}${btn('Add course',"modal('New course',courseForm())",'outline')}${btn('Add topic',"modal('New topic',topicForm())",'outline')}</div>
+ return `<section><div class="flex">${picker()}${btn('Add subject','newSubject()','primary')}${btn('Add course',"modal('New course',courseForm())",'outline')}${btn('Add topic',"modal('New topic',topicForm())",'outline')}${btn('Add course material','addReading()','outline')}</div>
  <h2>${esc(S.courses.find(x=>x.id==t.course).title)}</h2>
  <form onsubmit="event.preventDefault();save('settings',{...values(this),dial:+this.dial.value})">
  Task mode ${select('mode',['practice','graded-open','graded-closed','exam'],t.mode)}
@@ -238,7 +244,33 @@ function courses(){
  ${field('Replace private checker reference','ref','','text','')}<button class="primary">Save rules</button></form></section>
  <section><h2>Lesson resources</h2>${S.exemplars.some(x=>x.concept==C&&!x.approved)?btn('Publish anonymized rubric summary',"save('publish')",'outline'):''}<p>Plain text only · visible to enrolled students</p><input type="file" accept=".txt" onchange="upload(this.files[0])">${S.materials.filter(m=>m.concept==C).map(m=>'<p>'+esc(m.title)+'</p>').join('')}</section>`
 }
-async function upload(file){await save('material',{title:file.name,body:(await file.text()).slice(0,20000)})}
+async function upload(file){if(!file)return;const body=await file.text();if(body.length>20000)return toast('Choose a reading under 20,001 characters.');await save('material',{title:file.name,body})}
+function readingList(){
+ const docs=S.materials.filter(m=>m.concept===C)
+ return '<div><h3>Course material</h3>'+ (docs.length?docs.map(m=>'<details><summary>'+esc(m.title)+'</summary><p style="white-space:pre-wrap">'+esc(m.body)+'</p></details>').join('')+'<small>In live practice chat, the selected reading excerpt is shared with Gemini.</small>':'<small>No reading attached to this topic. Use Add subject to study from your own notes.</small>')+'</div>'
+}
+function addReading(){
+ modal('Add course material','<p>'+esc(topic(C).title)+'</p><form onsubmit="event.preventDefault();save(\'material\',values(this))">'+field('Reading title','title')+'<label>Paste course notes<textarea name="body" maxlength="20000" required></textarea></label><button class="primary">Save material</button></form><label>Or upload a .txt file<input type="file" accept=".txt" onchange="upload(this.files[0])"></label>')
+}
+function newSubject(){
+ const form='<form onsubmit="event.preventDefault();createSubject(this)">'+select('course',S.courses.map(c=>[c.id,c.title]),topic(C).course)+field('Subject name','subject')+field('First topic','title')+field('Reading title','source')+'<label>Course notes<textarea required maxlength="20000" name="body"></textarea></label><label>Load notes from .txt<input type="file" accept=".txt" onchange="loadNotes(this)"></label>'+field('Practice question','question')+field('Correct response','answer')+field('Alternative response','alternative')+'<button class="primary">Create subject</button></form>'
+ modal('Add subject',(T?'The class can study this subject.':'Create an independent study subject with your course mentor.')+btn('Fill demo example','fillDemo()','outline')+form)
+}
+async function loadNotes(input){
+ const file=input.files[0];if(!file)return
+ const body=await file.text();if(body.length>20000)return toast('Choose a shorter reading.')
+ input.form.elements.body.value=body
+ input.form.elements.source.value ||=file.name
+}
+function fillDemo(){
+ const example={subject:'Earth science',title:'Rain shadows',source:'Field notes — Cedar Ridge',body:'Moist air rises on the windward side of Cedar Ridge. As it cools, water condenses and rain falls.\n\nOn the leeward side, air descends and warms. Relative humidity drops, leaving a dry rain shadow.',question:'Which side of Cedar Ridge has the rain shadow?',answer:'leeward',alternative:'windward'}
+ for(const [key,value] of Object.entries(example))dialog.querySelector('form').elements[key].value=value
+}
+async function createSubject(form){
+ const result=await api('subject',{...values(form),course:Number(form.elements.course.value)})
+ go(1,result.selected)
+ toast(T?'Subject published to the class':'Subject ready to study')
+}
 function courseForm(){return `<form onsubmit="event.preventDefault();save('course',values(this))">${field('Course name','title')}<button class="primary">Create for demo class</button></form>`}
 function topicForm(){return `<form onsubmit="event.preventDefault();save('topic',{...values(this),course:+this.course.value,pre:+this.pre.value})">${select('course',S.courses.map(x=>[x.id,x.title]),topic(C).course)}${select('pre',[[0,'No prerequisite'],...choices()],0)}${'subject module title hook tip example question answer distractor terms'.split(' ').map(k=>field(k=='terms'?'Rubric terms, comma separated':k,k)).join('')}<button class="primary">Create topic</button></form>`}
 async function init(){

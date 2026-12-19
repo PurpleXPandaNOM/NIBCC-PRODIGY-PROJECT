@@ -236,6 +236,8 @@ def tutor(db, u, t, e, message, provider=None):
         return finish("Blocked mode", "Ask your teacher to confirm the task mode.")
     q = message.casefold().replace("’", "'")
     tag = intent(q)
+    if tag == "unknown" and any(word in q for word in ("reading","material","notes","passage")):
+        tag = "explain"
     zone = db.execute("select zone from users where id=?", (u,)).fetchone()[0]
     office = next_office_hours(db, c, zone)
     prereq = prereq_info(db, u, t)
@@ -428,6 +430,18 @@ def tutor(db, u, t, e, message, provider=None):
             )
         level = cap = 4
     data = {k: t[k] for k in ("hook", "tip", "example")}
+    passage = None
+    if mode == "practice":
+        words = set(re.findall(r"\w{4,}", q)) - {"what","does","this","that","from","reading","material","notes"}
+        candidates = []
+        for doc in db.execute("select id,title,body from materials where concept=? order by id desc", (c,)):
+            for i, paragraph in enumerate(re.split(r"\n\s*\n", doc["body"])):
+                excerpt = paragraph.strip()[:1200]
+                if excerpt and (provider is None or synthetic_message(excerpt+" "+doc["title"])):
+                    score = len(words.intersection(re.findall(r"\w+",excerpt.casefold())))
+                    candidates.append((score, doc["title"], i+1, excerpt))
+        if candidates:
+            passage = max(candidates, key=lambda row: row[0])
     if dial == 0 and e["started"] and tag == "explain":
         data["hook"] = t["tip"]
     if prereq and prereq["band"] == "Needs practice":
@@ -459,6 +473,8 @@ def tutor(db, u, t, e, message, provider=None):
         if office:
             context["office_hours"] = office
         if not graded:
+            if passage:
+                context["course_reading"] = {"title":passage[1], "paragraph":passage[2], "excerpt":passage[3]}
             context["practice_question"] = t["question"]
             if level == 0:
                 context["curiosity_hook"] = t["hook"]
@@ -497,10 +513,14 @@ def tutor(db, u, t, e, message, provider=None):
             )
     else:
         draft = LocalTutor().draft(data, level)
+        if passage and level >= 2:
+            draft = f"From the reading: “{passage[3]}”\n\n" + draft
     if not check(db, t, draft, level, cap, provider=provider):
         return finish("Blocked draft · L0", "What have you tried so far?")
     db.execute(
         "update evidence set hint=max(hint,?), started=case when started=0 then ? else started end where owner=? and concept=?",
         (level, now, *key),
     )
+    if passage:
+        draft += f"\n\nReading · {passage[1]} · paragraph {passage[2]}"
     return finish(f"Pass {tag} L{level} · lesson {c} · attempts {tries}" + (" · Gemini" if provider else ""), draft, level)

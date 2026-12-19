@@ -15,6 +15,8 @@ python server.py
 
 On this Windows computer, double-click **Start Rooted.cmd**. Open [the garden](http://127.0.0.1:8123) and keep the terminal running. Stop with Ctrl+C. The server binds to loopback. It reads ROOTED_PORT and ROOTED_DB from the process environment. See .env.example for defaults. Choose a new database path to start a fresh garden. Existing databases have no automatic migrations.
 
+Open Settings and enable Dark mode to switch the interface theme. The preference is saved in this browser.
+
 ## Gemini and the 3D forest
 
 For an adult developer demo, set GEMINI_API_KEY in the server environment or a local .env file. GEMINI_MODEL selects the model. The default is gemini-3.5-flash-lite. Enable Use Gemini in AI Tutor for each signed-in session. Only use fictional content. The provider receives the lesson topic and principle, the permitted hint level and the practice question you type. It can also receive the last two generated tutor replies for that topic within 30 minutes. Graded-open guidance uses the intent category. Local policy handles restricted actions, data permissions and human handoffs. Generated replies are labeled Gemini. See [Google’s API terms](https://ai.google.dev/gemini-api/terms) before deployment.
@@ -22,6 +24,14 @@ For an adult developer demo, set GEMINI_API_KEY in the server environment or a l
 In My Garden, choose a subject, then a module and a topic. Drag to orbit, use arrows with the canvas focused to move, scroll or press + and - to zoom. Use the path across the top to return. Three.js is bundled locally under the MIT license. Browsers without WebGL 2 use the original pixel garden.
 
 ## Walkthrough
+
+### Three-minute course-material demo
+
+1. As Mira, open **Courses → Add subject → Fill demo example**. Review the Cedar Ridge field notes and the retrieval question, then choose **Create subject**. This publishes Earth science to the enrolled class. A student can also use **My Garden → Add subject** to create an independent study subject.
+2. With Rain shadows selected, choose **Add course material**. Name it “Weather station log” and paste “Our hygrometer measured lower humidity behind Cedar Ridge.” Save it. A plain-text file works here too.
+3. Switch to Aanya. Open **AI Tutor**, choose **Earth science · Rain shadows**, and expand **Weather station log** under **Course material**. For live generated tutoring, enable **Use Gemini** with fictional notes.
+4. Ask “What did our hygrometer measure?” Show the paragraph reference beside the reply and compare it with the reading. The first turn asks for an attempt. Try “I think humidity drops as air descends. Why?” Practice tutoring selects a paragraph from this topic by matching question words, with the newest reading as the tie-breaker. The local tutor uses prompts and reading pointers. Gemini receives the selected excerpt for opted-in practice chat.
+5. Choose **Open practice**. Try “windward”, record confidence and inspect the next review date. Retry with “leeward” and open the calendar to show the updated plan.
 
 1. The first visit opens Aanya’s synthetic account. Use the bottom profile button to switch accounts or sign out. On phones open the menu first.
 2. In Explore tree, open Physics and Friction. In Practice, enter 40 and choose confidence. Check the new revision date, retry with 12, then compare the plan and tree. Repeated successes earn at most one growth credit per topic per 24 hours.
@@ -45,7 +55,7 @@ In My Garden, choose a subject, then a module and a topic. Drag to orbit, use ar
 
 ## Limits and privacy
 
-The local tutor uses keyword routing and authored responses. LocalTutor.draft is the provider boundary. GeminiTutor handles opted-in generated tutoring. External institutional services are simulated. Uploaded text is displayed as escaped content and excluded from tutor prompts. Explanations use a simple term check. Practice modes reuse each topic’s authored problem. A full solution gives the applicable principle and result. The timed practice clock is self-paced. The 3D forest reflects current course records. Growth uses independent successes and verification as proxies for learning.
+The local tutor uses keyword routing and authored responses. LocalTutor.draft is the provider boundary. GeminiTutor handles opted-in generated tutoring. External institutional services are simulated. Topic readings appear as escaped text. Opted-in Gemini practice can receive one matching excerpt as untrusted reference material. Explanations use a simple term check. Practice modes reuse each topic’s authored problem. A full solution gives the applicable principle and result. The timed practice clock is self-paced. The 3D forest reflects current course records. Growth uses independent successes and verification as proxies for learning.
 
 The inbox is simulated and refreshes on navigation. Alerts never reach a real responder. Support information is scoped to India. This software cannot detect every concerning message. Do not use it for real assessments, emergency routing or personal data. The reference checker is a literal normalized comparison, and fixed policy replies are scripted. The local server is for demonstration only.
 
