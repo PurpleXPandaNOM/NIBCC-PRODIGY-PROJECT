@@ -1,0 +1,119 @@
+import hashlib
+import json
+import mimetypes
+import secrets
+import sqlite3
+import time
+from contextlib import closing
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from app import PORT, act, connect, require, setup, state
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_data(self, body, content="application/json", status=200, cookie=None):
+        self.send_response(status)
+        self.send_header("Content-Type", content + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        )
+        if cookie:
+            self.send_header(
+                "Set-Cookie", "sid=" + cookie + "; Path=/; HttpOnly; SameSite=Strict"
+            )
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/favicon.ico":
+            return self.send_data(b"", status=204)
+        p = self.path.split("?")[0]
+        if p == "/":
+            p = "/index.html"
+        if p not in ["/index.html", "/style.css", "/garden.js", "/ui.js", "/icons.js"]:
+            return self.send_error(404)
+        self.send_data(
+            Path("public" + p).read_bytes(), mimetypes.guess_type(p)[0] or "text/plain"
+        )
+
+    def do_POST(self):
+        try:
+            host = self.headers.get("Host")
+            require(
+                self.path == "/api"
+                and host in (f"localhost:{PORT}", f"127.0.0.1:{PORT}")
+                and self.headers.get("Origin") == "http://" + str(host)
+                and self.headers.get("Content-Type") == "application/json"
+            )
+            n = int(self.headers["Content-Length"])
+            require(0 < n < 200000)
+            d = json.loads(self.rfile.read(n))
+            cookie = SimpleCookie(self.headers.get("Cookie", "")).get("sid")
+
+            def digest(x):
+                return hashlib.sha256(x.encode()).hexdigest()
+
+            sid = digest(cookie.value if cookie else "")
+            token = None
+            with closing(connect()) as db, db:
+                zone = d.get("device", "UTC")
+                ZoneInfo(zone)
+                setup(db, zone)
+                if not db.in_transaction:
+                    db.execute("begin immediate")
+                db.execute("delete from duels where created<?", (time.time() - 400,))
+                db.execute("delete from sessions where expires<?", (time.time(),))
+                db.execute("delete from grants where expires<?", (time.time(),))
+                db.execute("update users set memory='' where expires<?", (time.time(),))
+                db.execute(
+                    "delete from chats where ts<? or owner in(select id from users where expires<?)",
+                    (time.time() - 30 * 86400, time.time()),
+                )
+                if d["action"] in ("demo", "logout"):
+                    db.execute("delete from sessions where token=?", (sid,))
+                    if d["action"] == "demo":
+                        require(d["id"] in [1, 2, 3])
+                        token = secrets.token_urlsafe(32)
+                        sid = digest(token)
+                        db.execute(
+                            "insert into sessions values(?,?,?)",
+                            (sid, d["id"], time.time() + 28800),
+                        )
+                    d = {"action": "state"}
+                user = db.execute(
+                    "select users.* from sessions join users on owner=users.id where token=? and users.expires>?",
+                    (sid, time.time()),
+                ).fetchone()
+                response = (
+                    {}
+                    if not user
+                    else dict(result=act(db, user, d, sid), **state(db, user))
+                )
+            self.send_data(json.dumps(response).encode(), cookie=token)
+        except (
+            KeyError,
+            ValueError,
+            TypeError,
+            sqlite3.IntegrityError,
+            OverflowError,
+        ) as err:
+            self.send_data(
+                json.dumps(
+                    {
+                        "error": str(err)
+                        if type(err) == ValueError
+                        else "Invalid request"
+                    }
+                ).encode(),
+                status=400,
+            )
+
+
+if __name__ == "__main__":
+    print(f"Rooted demo http://127.0.0.1:{PORT}", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

@@ -1,0 +1,8 @@
+.tools/
+__pycache__/
+*.db*
+.env
+.mypy_cache/
+.ruff_cache/
+dist/
+*.png
