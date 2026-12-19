@@ -15,6 +15,12 @@ python server.py
 
 On this Windows computer, double-click **Start Rooted.cmd**. Open [the garden](http://127.0.0.1:8123) and keep the terminal running. Stop with Ctrl+C. The server binds to loopback. It reads ROOTED_PORT and ROOTED_DB from the process environment. See .env.example for defaults. Choose a new database path to start a fresh garden. Existing databases have no automatic migrations.
 
+## Gemini and the 3D forest
+
+For an adult developer demo, set GEMINI_API_KEY in the server environment or a local .env file. GEMINI_MODEL selects the model. The default is gemini-3.5-flash-lite. Enable Use Gemini in AI Tutor for each signed-in session. Only use fictional content. The provider receives the lesson topic and principle, the permitted hint level and the practice question you type. It can also receive the last two generated tutor replies for that topic within 30 minutes. Graded-open guidance uses the intent category. Local policy handles restricted actions, data permissions and human handoffs. Generated replies are labeled Gemini. See [Google’s API terms](https://ai.google.dev/gemini-api/terms) before deployment.
+
+In My Garden, choose a subject, then a module and a topic. Drag to orbit, use arrows with the canvas focused to move, scroll or press + and - to zoom. Use the path across the top to return. Three.js is bundled locally under the MIT license. Browsers without WebGL 2 use the original pixel garden.
+
 ## Walkthrough
 
 1. The first visit opens Aanya’s synthetic account. Use the bottom profile button to switch accounts or sign out. On phones open the menu first.
@@ -34,12 +40,12 @@ On this Windows computer, double-click **Start Rooted.cmd**. Open [the garden](h
 - [x] Student-approved lighter weeks and teacher-approved pauses. Changes apply to existing generated review blocks. New practice replans that concept.
 - [x] Small demo cohort uses manual flags. No automated class-wide inference.
 - [ ] Production identity, secure hosting, institutional integrations, verified live responders, external notifications and scheduled digest delivery.
-- [ ] Live model, semantic intent and answer checking, generative exercises, full transcript retrieval and automated disengagement detection.
+- [ ] Production provider validation, semantic intent and answer checking, generative exercises, full transcript retrieval and automated disengagement detection.
 - [ ] Separate assessment records per task within a topic, full calendar interchange, production retention controls and formal policy validation.
 
 ## Limits and privacy
 
-The local tutor uses keyword routing and authored responses. LocalTutor.draft is the provider boundary. No model API, LMS, gradebook, email, or remote storage is connected. Uploaded text is displayed as escaped content and excluded from tutor prompts. Explanations use a simple term check. Practice modes reuse each topic’s authored problem. A full solution gives the applicable principle and result. The timed practice clock is self-paced. Tree branches open through a topic list. Growth uses independent successes and verification as proxies for learning.
+The local tutor uses keyword routing and authored responses. LocalTutor.draft is the provider boundary. GeminiTutor handles opted-in generated tutoring. External institutional services are simulated. Uploaded text is displayed as escaped content and excluded from tutor prompts. Explanations use a simple term check. Practice modes reuse each topic’s authored problem. A full solution gives the applicable principle and result. The timed practice clock is self-paced. The 3D forest reflects current course records. Growth uses independent successes and verification as proxies for learning.
 
 The inbox is simulated and refreshes on navigation. Alerts never reach a real responder. Support information is scoped to India. This software cannot detect every concerning message. Do not use it for real assessments, emergency routing or personal data. The reference checker is a literal normalized comparison, and fixed policy replies are scripted. The local server is for demonstration only.
 

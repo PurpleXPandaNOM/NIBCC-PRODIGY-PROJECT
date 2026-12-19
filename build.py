@@ -6,6 +6,10 @@ from pathlib import Path
 files = [
     "server.py",
     "app.py",
+    "gemini.py",
+    "public/three.min.js",
+    "public/forest.js",
+    "THREE-LICENSE.txt",
     "social.py",
     "policy.py",
     "learning.py",

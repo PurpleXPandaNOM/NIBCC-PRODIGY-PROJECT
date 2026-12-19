@@ -33,10 +33,11 @@ async function save(action,data={},msg='Saved'){let r=await api(action,data);if(
 function values(f){return Object.fromEntries(new FormData(f))}
 function go(i,c=C){page=i;C=c;feedback=null;consent='';dialog.close();side.classList.remove('open');window.scrollTo(0,0);render()}
 function choose(c){go(page,c)}
-async function login(id){await api(id?'demo':'logout',{id});day=null;if(S.user)day=today();go(0,3)}
+async function login(id){sessionStorage.removeItem("live");await api(id?'demo':'logout',{id});day=null;if(S.user)day=today();go(0,3)}
 function accounts(){return '<p>Local demo · Synthetic accounts only</p>'+['Aanya Patel · Student','Mira Shah · Teacher','Leo Park · Student'].map((n,i)=>btn(pixel('avatar',32)+n+icon('right'),'login('+(i+1)+')','row')).join('')+(S.user?btn('Sign out','login(0)'):'')}
 document.addEventListener('pointerdown',e=>{if(side.classList.contains('open')&&!side.contains(e.target))side.classList.remove('open')})
 function render(){
+ forest?.dispose(); forest=null
  clearInterval(timer)
  const logo='<div class="logo">'+pixel('logo',42)+brand+'</div>'
  if(!S.user){side.innerHTML='';main.innerHTML='<section class="signin">'+logo+'<p>Grow what you know.</p>'+accounts()+'</section>';return}
@@ -60,7 +61,14 @@ const stage=()=>Math.min(7,Math.ceil(Math.sqrt(points()*2)))
 function currentSky(){return localStorage.sky||sky(localNow().getHours())}
 function draw(){
  theme=currentSky()
- landscape($('#scene'),stage(),theme,localStorage.still=='yes'||matchMedia('(prefers-reduced-motion:reduce)').matches)
+ const still=localStorage.still=='yes'||matchMedia('(prefers-reduced-motion:reduce)').matches
+ const canvas=$('#scene')
+ if(window.THREE && canvas.getContext('webgl2',{antialias:true})){
+   forest=createForest(canvas,theme,still)
+ }else{
+   landscape(canvas,stage(),theme,still)
+   canvas.onclick=tree
+ }
 }
 setInterval(()=>{if($('#scene')&&theme!=currentSky())render()},30000)
 function lighting(){modal('Garden atmosphere',['Automatic','Morning','Daytime','Evening','Night'].map((m,i)=>btn(m+((localStorage.sky||'Automatic')==m?' ✓':''),"localStorage.sky='"+(i?m:'')+"';dialog.close();render()",'row')).join(''))}
@@ -71,10 +79,11 @@ function garden(){
  let events=tasks.slice(0,4)
  if(!events.some(e=>e.kind=='Revision')&&tasks.find(e=>e.kind=='Revision'))events[3]=tasks.find(e=>e.kind=='Revision')
  return `<section class="hero">
- <canvas id="scene" onclick="tree()" aria-label="Open knowledge tree"></canvas>
+ <canvas id="scene" tabindex="0" aria-label="Knowledge forest. Drag to rotate, use arrows to move, plus or minus to zoom."></canvas>
+ <div id="markers"></div><div id="trail"></div><div id="controls"></div><div id="leaf"></div>
  ${btn(currentSky()=='Night'?'☾ Night '+icon('down',15):pixel('sun',20)+currentSky()+icon('down',15),'lighting()','weather')}
  ${btn(icon('expand'),"document.fullscreenElement?document.exitFullscreen():$('.hero').requestFullscreen()",'expand')}
- <div class="treeinfo"><div class="kicker">STAGE ${st+1} / 8</div><h2>${esc(selectedSubject||'Knowledge')} Tree</h2>
+ <div class="treeinfo"><div class="kicker">STAGE ${st+1} / 8</div><h2>${esc(selectedSubject||'Knowledge')} Forest</h2>
  <div class="flex"><progress value="${st==7?1:score-low}" max="${st==7?1:high-low}"></progress>${stages[st]}</div></div>
  ${btn(icon('leaf')+'Explore tree'+icon('arrow',17),'tree()','explore')}</section>
  <div class="columns"><section><div class="between"><h2>Today’s plan</h2>${btn('View calendar '+icon('arrow',16),'day=today();go(3)','link')}</div>
@@ -85,6 +94,7 @@ function garden(){
  <div class="columns"><section><h2>Upcoming deadlines</h2>${S.events.filter(e=>e.start>=today()&&['Assignment','Exam'].includes(e.kind)).slice(0,3).map(eventRow).join('')||empty('You’re all caught up.')}</section><section><h2>Recent growth</h2>${S.attempts.slice(-3).reverse().map(a=>'<p>'+esc(topic(a.concept).title)+' · '+(a.correct?'Recall successful':'Review scheduled')+'</p>').join('')||empty('Your next practice result will appear here.')}${btn('See progress '+icon('arrow'),'go(5)','link')}</section></div>`
 }
 function tree(){
+ if(forest)return forest.enter()
  modal('Knowledge Tree',select('Subject',['All subjects',...subjs()],selectedSubject,"selectedSubject=this.value=='All subjects'?'':this.value;render();tree()")+'<p>'+stages[stage()]+' · '+points()+' growth points</p>'+branches())
 }
 function branches(){return subjs().filter(s=>!selectedSubject||s==selectedSubject).map(s=>'<h3>'+esc(s)+'</h3>'+S.topics.filter(t=>t.subject==s).map(t=>btn(icon('leaf')+esc(t.title)+'<span class="spacer"></span>'+pill(status(ev(t.id)))+icon('right'),'detail('+t.id+')','row')).join('')).join('')}
@@ -129,13 +139,29 @@ async function importFile(f){
 function chat(){
  let t=topic(C),dial=t.dial<0?(ev(C).step?1:2):t.dial
  let messages=S.chats.filter(x=>x.concept==C)
- return `<section><div class="flex">${picker()}${pill(t.mode)}${pill(t.locked?'AI-free':['Explain','Coach','Guide','Partner'][dial])}</div><p class="muted">Local demo tutor · scripted course guidance · synthetic data only</p>
- <div class="messages">${messages.map(m=>'<div class="mine">'+esc(m.message)+'</div><div class="reply">'+esc(m.reply)+(m.reply.includes('Tele-MANAS')?' <a href="tel:+9114416?oai_link_source=model_response_hotline">14416</a>':'')+'</div>').join('')||'<div class="reply">What have you tried so far?</div>'}</div>
+ return `<section><div class="flex">${picker()}${pill(t.mode)}${pill(t.locked?'AI-free':['Explain','Coach','Guide','Partner'][dial])}</div><p class="muted">${S.gemini?.enabled?'<label><input id="live" type="checkbox" '+(sessionStorage.live==='yes'?'checked':'')+' onchange="sessionStorage.live=this.checked?\'yes\':\'no\'"> Use Gemini · '+esc(S.gemini.model)+' · Adult demo only. Send fictional questions and course context to Google.</label>':'Local demo tutor · scripted course guidance · synthetic data only'}</p>
+ <div class="messages">${messages.map(m=>'<div class="mine">'+esc(m.message)+'</div><div class="reply">'+(S.audit.some(a=>a.ts===m.ts&&a.reason.endsWith("· Gemini"))?"<small>Gemini</small>":"")+esc(m.reply)+(m.reply.includes('Tele-MANAS')?' <a href="tel:+9114416?oai_link_source=model_response_hotline">14416</a>':'')+'</div>').join('')||'<div class="reply">What have you tried so far?</div>'}</div>
  <div class="flex">${['Explain this concept','Hint','Give me the answer','My feedback','Exam prep','Talk to my teacher'].map(s=>btn(s,"send('"+s+"')",'outline')).join('')}</div>
  <form class="flex" onsubmit="event.preventDefault();send(this.message.value)"><input name="message" placeholder="Share a step or ask a question…" required maxlength="1500"><button class="primary">Send ${icon('arrow')}</button></form>
  <div class="between"><small>Source · ${esc(t.module)} / ${esc(t.title)}</small>${btn('Open practice','go(4)','link')}</div></section>`
 }
-async function send(message){let r=await api('chat',{message});render();if(r.consent)permission(r.consent);else if(page==6)toast(r.reply)}
+let sending=false
+async function send(message){
+ if(sending)return
+ sending=true
+ const form=$('.messages + .flex + form')
+ const synthetic=!!$('#live')?.checked
+ if(form)form.querySelector('button').textContent='Thinking…'
+ try{
+  const c=C
+  const r=await api('chat',{message,synthetic})
+  if(c!==C||![1,6].includes(page))return
+  render()
+  if(r?.consent)permission(r.consent)
+  else if(page==6)toast(r.reply)
+ }catch{toast('Could not reach the tutor. Please retry.')}
+ finally{sending=false;if(form)form.querySelector('button').textContent='Send'}
+}
 function permission(p){
  let end=p=='feedback'?S.deadlines[C]:Date.now()/1000+604800
  if(!end||end<Date.now()/1000)return modal('Permission unavailable','<p>No active returned assignment for this topic.</p>')

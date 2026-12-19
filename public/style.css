@@ -38,6 +38,29 @@ main #screen>section+section,.columns{margin-top:24px}
 canvas,.hero:after{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
 .hero:after{content:"";pointer-events:none;background:linear-gradient(0deg,#102d20aa,transparent 35%),radial-gradient(ellipse at 3% 100%,#163125b8,transparent 44%)}
 .hero button,.treeinfo{position:absolute;z-index:1}
+.hero:has(#markers button){height:clamp(430px,39vw,640px)}
+.hero #scene{image-rendering:auto;cursor:grab}
+.hero #scene:active{cursor:grabbing}
+.hero [hidden]{display:none}
+#markers button{transform:translate(-50%,-50%);background:#fffef1f5;color:#264630;font-size:13px;max-width:155px;padding:7px 13px;box-shadow:0 3px 0 #28422f66;border-radius:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#markers button:hover,#controls button:hover,#trail button:hover{background:#dafaac}
+#trail,#controls,#leaf{display:flex;position:absolute;z-index:2;gap:4px}
+#trail{top:19px;left:155px;right:73px;overflow:auto}
+#controls{right:16px;top:77px;flex-direction:column}
+#controls button,#trail button,#leaf button{position:static;background:#fffff4ee;white-space:nowrap;padding:8px 12px;font-size:13px}
+#controls button{font-size:20px;width:36px;height:36px}
+#leaf:not(:empty){bottom:15px;left:15px;right:15px;align-items:center;flex-wrap:wrap;background:#fffef1f5;padding:10px 14px;border-radius:14px}
+#leaf span{flex:1;font-size:14px;font-weight:600}
+#leaf button{background:#24583e;color:white}
+.reply,.mine{white-space:pre-wrap}
+@media(max-width:740px){
+ #trail{top:58px;left:10px;right:10px}
+ #trail button{padding:6px 8px;font-size:12px}
+ #controls{top:102px;right:7px}
+ #markers button{font-size:11px;padding:7px 9px;max-width:125px}
+ #leaf span{flex-basis:100%}
+ .hero:has(#markers button){height:460px}
+}
 .weather,.expand,.explore{background:#fffef1f2;box-shadow:0 2px 4px #37482529}
 .weather{top:20px;left:22px;border-radius:22px;padding:8px 13px;font-size:13px;gap:7px}
 .expand{top:20px;right:22px;border:0;width:36px;height:36px;border-radius:10px}

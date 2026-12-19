@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from app import PORT, act, connect, require, setup, state
+from gemini import GeminiTutor
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -35,7 +36,7 @@ class Handler(BaseHTTPRequestHandler):
         p = self.path.split("?")[0]
         if p == "/":
             p = "/index.html"
-        if p not in ["/index.html", "/style.css", "/garden.js", "/ui.js", "/icons.js"]:
+        if p not in ["/index.html", "/style.css", "/garden.js", "/ui.js", "/icons.js", "/three.min.js", "/forest.js"]:
             return self.send_error(404)
         self.send_data(
             Path("public" + p).read_bytes(), mimetypes.guess_type(p)[0] or "text/plain"
@@ -89,10 +90,11 @@ class Handler(BaseHTTPRequestHandler):
                     "select users.* from sessions join users on owner=users.id where token=? and users.expires>?",
                     (sid, time.time()),
                 ).fetchone()
+                gemini = GeminiTutor()
                 response = (
                     {}
                     if not user
-                    else dict(result=act(db, user, d, sid), **state(db, user))
+                    else dict(result=act(db, user, d, sid, gemini if gemini.enabled else None), gemini={"enabled": gemini.enabled, "model": gemini.model}, **state(db, user))
                 )
             self.send_data(json.dumps(response).encode(), cookie=token)
         except (

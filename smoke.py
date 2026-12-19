@@ -17,12 +17,25 @@ with tempfile.TemporaryDirectory() as tmp:
             executable_path=str(chrome) if chrome.exists() else None
         )
         page = browser.new_page(viewport={"width": 1400, "height": 960})
-        page.set_default_timeout(3000)
+        page.set_default_timeout(12000)
         errors = []
         page.on("pageerror", lambda e: (print("Page error", e), errors.append(e)))
         page.goto("http://127.0.0.1:8137")
         page.wait_for_selector("canvas")
+        page.wait_for_selector("#markers button")
         page.screenshot(path="desktop.png")
+        page.click("#markers button:text-is('Physics')")
+        page.click("#markers button:text-is('Forces')")
+        page.click("#markers button:text-is('Friction')")
+        page.wait_for_selector("#leaf button")
+        page.keyboard.press("Tab")
+        page.locator("#scene").focus()
+        page.keyboard.press("ArrowRight")
+        page.click("#controls button[title='Zoom in']")
+        page.wait_for_timeout(700)
+        page.screenshot(path="branch.png")
+        page.click("#trail button:text-is('Forest')")
+        page.wait_for_timeout(700)
         page.set_viewport_size({"width": 390, "height": 860})
         page.screenshot(path="mobile.png")
         for i in range(8):
@@ -67,6 +80,14 @@ with tempfile.TemporaryDirectory() as tmp:
         assert saved.value.json()["topics"][2]["mode"] == "graded-closed"
         for i in range(5):
             page.evaluate(f"go({i})")
+        if os.getenv("ROOTED_TEST_GEMINI") == "1":
+            page.evaluate("login(1)")
+            page.evaluate("go(1,4)")
+            page.check("#live")
+            page.fill("input[name=message]", "Why is ice slippery?")
+            page.click("form button.primary")
+            page.wait_for_selector(".reply small:text-is('Gemini')", timeout=35000)
+            assert "GEMINI_API_KEY" not in page.content()
         assert not errors, errors
         browser.close()
     srv.shutdown()

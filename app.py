@@ -15,7 +15,7 @@ PORT = int(os.getenv("ROOTED_PORT", "8123"))
 
 
 def connect():
-    db = sqlite3.connect(DB)
+    db = sqlite3.connect(DB, timeout=60)
     db.row_factory = sqlite3.Row
     return db
 
@@ -199,7 +199,7 @@ def state(db, user):
     return result
 
 
-def act(db, user, d, sid):
+def act(db, user, d, sid, provider=None):
     a = d["action"]
     u = user["id"]
     teacher = user["role"] == "teacher"
@@ -432,7 +432,7 @@ def act(db, user, d, sid):
             )
             return result
     elif a == "chat":
-        return tutor(db, u, t, e, d["message"][:1500])
+        return tutor(db, u, t, e, d["message"][:1500], provider if d.get("synthetic") is True else None)
     elif a == "note":
         db.execute(
             "update packets set note=? where id=? and owner=? and concept=?",

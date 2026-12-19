@@ -2,6 +2,7 @@ import re
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from gemini import GeminiError, synthetic_message
 
 MODES = ("practice", "graded-open", "graded-closed", "exam")
 
@@ -242,7 +243,7 @@ def tutor(db, u, t, e, message, provider=None):
         return finish(
             "L0 only", "What have you tried? Further help is closed for this task."
         )
-    if tag == "unknown" or not t["tip"]:
+    if (tag == "unknown" and provider is None) or not t["tip"]:
         packet(db, u, c, "No supported course explanation")
         return finish(
             "Uncertain",
@@ -310,11 +311,47 @@ def tutor(db, u, t, e, message, provider=None):
             + t["answer"]
             + ". Explain the steps in your own words."
         )
-    draft = (provider or LocalTutor()).draft(data, level)
+    if provider is not None:
+        if not synthetic_message(message):
+            return finish("Local privacy filter", "Please remove identifying information and use a fictional learning example.")
+        # Only course-level context leaves Rooted. Raw graded prompts, private
+        # records, chat history, submissions and hidden references stay local.
+        context = {
+            "topic": t["title"],
+            "subject": t["subject"],
+            "module": t["module"],
+            "assessment_mode": mode,
+            "autonomy_level": dial,
+            "concept_principle": t["tip"],
+            "message": message if not graded else "Guide the learner with a general concept question; intent: " + tag,
+        }
+        if not graded:
+            previous = db.execute(
+                """select chats.reply from chats join audit using(owner,concept,ts)
+                   where owner=? and concept=? and ts>? and audit.reason like '%· Gemini'
+                   order by ts desc limit 2""", (*key, now - 1800)
+            ).fetchall()
+            context["previous_tutor_turns"] = [row[0] for row in reversed(previous)]
+        if level == 4:
+            context["practice_question"] = t["question"]
+            context["practice_solution"] = data["solution"]
+        try:
+            draft = provider.draft(context, level)
+            if draft and not check(db, t, draft, level, cap):
+                level = 0
+                draft = provider.draft({"topic": t["title"], "assessment_mode": mode,
+                                        "message": "Only ask what approach was tried."}, level)
+        except GeminiError as error:
+            return finish("Gemini unavailable", str(error) + ". Try again shortly or ask your teacher.")
+        if not draft:
+            packet(db, u, c, "Uncertain tutoring request")
+            return finish("Gemini scope refusal", "I can help with the selected topic within your teacher's rules. Ask your teacher if you need further assistance.")
+    else:
+        draft = LocalTutor().draft(data, level)
     if not check(db, t, draft, level, cap):
         return finish("Blocked draft · L0", "What have you tried so far?")
     db.execute(
         "update evidence set hint=max(hint,?), started=case when started=0 then ? else started end where owner=? and concept=?",
         (level, now, *key),
     )
-    return finish(f"Pass {tag} L{level} · lesson {c} · attempts {tries}", draft, level)
+    return finish(f"Pass {tag} L{level} · lesson {c} · attempts {tries}" + (" · Gemini" if provider else ""), draft, level)
